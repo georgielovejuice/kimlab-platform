@@ -11,7 +11,7 @@ Newest last. No passwords, keys or .backup files here.
 | 2F link | True mesh node, wireless backhaul, no cable between floors |
 | kim-sever | PVE, nic0 -> vmbr0 10.27.15.10/24, not vlan-aware |
 | adguard+unbound | CT100 10.27.15.11 static |
-| hEX | E50UG "kim-hex", bench, factory config, 192.168.88.1, ROS 7.21.5 long-term, arm |
+| hEX | E50UG "kim-hex", bench, factory config + mik user, 192.168.88.1, ROS 7.24.7 long-term, arm |
 | mgmt link | mac en6 (usb 10/100) -> hEX ether2, 192.168.88.254 |
 
 ## log
@@ -52,8 +52,30 @@ Newest last. No passwords, keys or .backup files here.
     -> any usb disk gets shared over SMB to the LAN. turn off.
   header has software id + serial -> strip before commit
 
+2026-12-03  own user, admin off, services trimmed
+  /user add name=mik group=full; tested ssh mik@ in 2nd tab, then /user disable admin
+  /disk settings set auto-media-sharing=no auto-smb-sharing=no
+  /ip service disable telnet,ftp,api
+  still on: ssh 22, www 80 (plain http), winbox 8291, api-ssl 8729 (no cert)
+  admin last-logged-in shows 2026-07-03 -> logged before clock fix
+
+2026-12-03  safe mode drill
+  ctrl+x -> identity drill-test -> closed terminal tab (no ctrl+x exit)
+  reconnect: identity back to kim-hex. rollback works.
+  note: ssh escape ~. only works right after Enter; closing the tab does the same
+
+2026-12-03  recovery kit on E14 (kali)
+  netinstall-cli (linux) + routeros-7.24.7-arm.npk saved offline
+  use only if hEX won't boot; reset button covers config/password problems
+
+2026-12-03  upgrade 7.21.5 -> 7.24.7 long-term
+  backup pre-7.24.7 + export pre-7.24.7 on router
+  scp routeros-7.24.7-arm.npk -> /system reboot -> package installed on boot
+  /system routerboard upgrade -> reboot
+  routerboot current = upgrade = 7.24.7 (minimum-firmware 7.21.5)
+  config, users, identity kept through upgrade
+
 ## next
 
 - strip header, commit export
-- own user, safe mode drill, disable telnet/ftp/api + smb sharing
-- check long-term version on mikrotik.com/download (upgrade or skip)
+- disable www + api-ssl until terraform needs https
