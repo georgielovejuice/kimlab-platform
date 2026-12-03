@@ -46,3 +46,9 @@ Phase A: hEX inline between the 2F mesh node and kim-sever only.
 - hEX default route 0.0.0.0/0 via 10.27.15.1 (added at cutover).
 - Phase A: hEX masquerades vlan 20/30 out vlan10-family. No change on the T626Pro.
 - Phase B: hEX becomes main router, T626Pro bridge mode, no double NAT.
+
+## ipv6
+
+- family lan: T626Pro has SLAAC and DHCPv6 off -> family devices use IPv4 + link-local IPv6 only.
+- hEX: ipv6 disabled in phase A (/ipv6 settings set disable-ipv6=yes). The bridge still forwards IPv6 frames at L2, so family IPv6 passes through untouched if it is turned on later.
+- phase B: revisit (hEX as main router can take an IPv6 prefix from True; public IPv6 for the minecraft LXC was the original reason for buying the hEX).

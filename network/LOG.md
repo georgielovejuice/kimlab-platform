@@ -147,7 +147,36 @@ Newest last. No passwords, keys or .backup files here.
   mac on ether3: DHCP -> 10.27.30.199 (pool hands out from the top), lease 0xe10 = 3600s
   next: static lease for kali at 10.27.30.10 once its mac is known
 
+2026-12-03  firewall zones
+  /interface list MGMT FAMILY PLATFORM LAB
+  members: ether5 -> MGMT, vlan10-family -> FAMILY, vlan20-platform -> PLATFORM, vlan30-lab -> LAB
+
+2026-12-03  l2 mgmt + services locked to MGMT (F3 F4 F5, F1 2nd layer)
+  /tool mac-server allowed-interface-list=none (mac-telnet off)
+  /tool mac-server mac-winbox allowed-interface-list=MGMT
+  /ip neighbor discovery-settings discover-interface-list=MGMT (cdp, lldp, mndp)
+  /ip service ssh,winbox -> available-from 192.168.99.0/24
+    note: 7.24 warns "address" is deprecated, new name is available-from
+  /ipv6 settings disable-ipv6=yes
+
+2026-12-03  input chain (safe mode, committed)
+  0 accept mgmt ssh/winbox from 192.168.99.0/24 on MGMT
+  1 accept est/rel/untracked  2 drop invalid  3 accept icmp
+  4 accept udp 67 from LAB    5 drop all
+  tests from ether3 pass (TESTS.md 8-12). drop counter 164 pkts incl. mac background traffic
+
+2026-12-03  read input drop log (log=yes for ~2 min, then off)
+  most drops: mac -> x.x.x.255 udp 20561 (winbox mac protocol), ~2/s
+  mac on ether3 still sent with src 192.168.99.2 -> arrived on vlan30-lab -> F6 anti-spoofing
+  nc tests: 3 SYNs each to :22 and :8291 (tcp retransmit), all dropped
+  dhcp discover on ether5 dropped (no dhcp there, expected); mndp 5678 dropped -> F7
+
+2026-12-03  F6 F7
+  /ip settings set rp-filter=strict (drop packets whose src is not routed back out the same interface)
+  mac-winbox on ether5 works through the input chain, also with mac at 10.99.99.99 -> layer 2, F7 closed
+
 ## next
 
-- export 03-dhcp, commit
-- firewall: F1-F4 in TESTS.md
+- export 04-fw-input, commit
+- forward chain needs a second host: kali on ether3 + 2nd cable
+- forward chain: lab/platform -> family blocked, lab -> platform only allowed ports (F2)
