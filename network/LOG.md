@@ -175,8 +175,42 @@ Newest last. No passwords, keys or .backup files here.
   /ip settings set rp-filter=strict (drop packets whose src is not routed back out the same interface)
   mac-winbox on ether5 works through the input chain, also with mac at 10.99.99.99 -> layer 2, F7 closed
 
+2026-12-03  input chain export committed (5798b16)
+  send-redirects and tcp-syncookies left at defaults (yes / no) after reading mikrotik docs
+  clock only needs setting after a reboot (no rtc); ntp at cutover
+
+2026-12-03  incident: lost access on ether5 (~20:30-20:45)
+  symptom: mac 192.168.99.2 on ether5, link up, arp (incomplete), winbox neighbors empty
+  not the firewall: mndp announcements and mac access sit below the ip firewall
+  macos re-applies the saved DHCP config on every link flap -> hexoob needed after each one
+  power-cycled hEX -> neighbors back (uptime 00:04:20), mac-winbox syn timeout once
+  usb 10/100 dongle (realtek, en6) link led flapping green/orange -> suspect dongle
+  logs were in ram -> lost on reboot, can't confirm whether the hEX hung
+  todo: swap to AX88179A gigabit adapter for mgmt; check link-downs counters
+
+2026-12-03  incident root cause: mac usb 10/100 dongle
+  swap test: E14 on ether5, same cable, 192.168.99.2/24 -> ssh/config works
+  ether5 R (running), counters normal -> hEX port and cable ok, fault is the realtek dongle
+  action: use AX88179A on the mac for mgmt, retire the 10/100 dongle
+
+2026-12-03  kali on ether3, fixed lease
+  E14 (kali) eth0 "Wired connection 1" -> dhcp 10.27.30.198, mac 84:A9:38:50:97:08
+  /ip dhcp-server lease make-static + address=10.27.30.10 comment="kali E14"
+  renew -> kali 10.27.30.10
+
+2026-12-03  forward chain, tests
+  baseline (no rules): A1 A2 B1 B2 all reachable
+  rules 0-8 added in safe mode from ether5
+  after: all four blocked, nmap shows filtered
+  counters: rule 10 = 31 pkts (A1, B1). rules 11, 14 = 0 -> A2, B2 never reached the hEX, rerun
+  F2 closed for lab side. lab/platform -> internet still untested (no wan on bench)
+
+2026-12-03  A2 B2 rerun, forward chain proven
+  checked route -n get 10.27.30.10 before each curl
+  A2 -> rule 8 (3 pkts), B2 -> rule 5 (4 pkts), both curl 000
+  all four paths blocked and confirmed by counters
+
 ## next
 
-- export 04-fw-input, commit
-- forward chain needs a second host: kali on ether3 + 2nd cable
-- forward chain: lab/platform -> family blocked, lab -> platform only allowed ports (F2)
+- bpdu-guard + edge on ether3, export 05-fw-forward, commit
+- nat, dns, ntp

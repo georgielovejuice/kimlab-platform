@@ -22,7 +22,7 @@ Open findings (no firewall yet):
 | # | from | to | got | fix |
 |---|---|---|---|---|
 | F1 | lab 10.27.30.50 | ssh 10.27.30.1 (router) | login prompt | FIXED 2026-12-03: input drop + ssh available-from mgmt |
-| F2 | lab 10.27.30.50 | 10.27.20.0/24 | routed (no filter) | firewall: forward rules |
+| F2 | lab 10.27.30.50 | 10.27.20.0/24 | routed (no filter) | FIXED 2026-12-03: forward chain, tests A1-B2 |
 | F3 | any bridge port | mac-winbox / mac-telnet | allowed on all interfaces after reset (default) | FIXED 2026-12-03: mac-telnet none, mac-winbox MGMT |
 | F4 | any bridge port | neighbor discovery (MNDP) | router identity/version visible | FIXED 2026-12-03: discovery MGMT only |
 | F5 | lab | router over ipv6 link-local | no ipv6 rules | FIXED 2026-12-03: disable-ipv6=yes |
@@ -40,3 +40,38 @@ Mac on ether3 (lab), DHCP. Input chain rules 0-5, ROS 7.24.7.
 | 10 | nc 10.27.30.1:22 | timeout | timeout | 5 drop | yes |
 | 11 | nc 10.27.30.1:8291 | timeout | timeout | 5 drop | yes |
 | 12 | winbox neighbors on ether3 | hEX not listed | 0 neighbors | discovery = MGMT | yes |
+
+## forward chain - baseline, no forward rules - 2026-12-03
+
+Kali E14 10.27.30.10 on ether3 (lab). Mac on ether2: untagged 172.16.10.50 (family, bench), tagged vlan 20 10.27.20.50 (platform).
+Test service: python3 -m http.server 8080 on the target.
+
+| # | from | to | test | expected | got | pass |
+|---|---|---|---|---|---|---|
+| A1 | kali 10.27.30.10 | mac 172.16.10.50:8080 | ping, curl, nmap | reachable | ping ok, 200, 8080 open | yes |
+| A2 | mac 172.16.10.50 | kali 10.27.30.10:8080 | curl | reachable | 200 | yes |
+| B1 | kali 10.27.30.10 | mac 10.27.20.50:8080 (tag 20) | ping, curl, nmap | reachable | ping ok, 200, open 5000 7000 8080 | yes |
+| B2 | mac 10.27.20.50 | kali 10.27.30.10:8080 | curl | reachable | 200 | yes |
+
+Note: nmap from the lab also found 5000/tcp and 7000/tcp open on the Mac = macOS AirPlay Receiver.
+Real family devices expose services like this, which is why lab -> family must be blocked.
+
+## forward chain - rules on - 2026-12-03
+
+Forward rules 0-8 (est/rel, invalid, mgmt in/out drop, lab/platform -> NOT_INTERNET drop, lab/platform -> FAMILY accept, drop all).
+Same setup and commands as the baseline.
+
+| # | from | to | expected | got | pass |
+|---|---|---|---|---|---|
+| A1 | kali (lab) | mac family 172.16.10.50:8080 | blocked | ping fail, curl 000, nmap filtered | yes |
+| A2 | mac family | kali 10.27.30.10:8080 | blocked | 1st run invalid (route lost, went out wifi). rerun with route via 172.16.10.1/en6: curl 000, rule 8 drop all +3 pkts | yes |
+| B1 | kali (lab) | mac platform 10.27.20.50:8080 | blocked | ping fail, curl 000, nmap filtered | yes |
+| B2 | mac platform | kali 10.27.30.10:8080 | blocked | 1st run invalid. rerun with route via 10.27.20.1/vlan0: curl 000, rule 5 platform -> private +4 pkts | yes |
+
+Counters after tests: rule 10 (lab -> private) 31 pkts = A1 + B1. Rules 11 and 14 = 0.
+Likely cause: mac's static route to 10.27.30.0/24 was removed on the link change, so curl went out wifi.
+
+Not testable on the bench (no wan yet): lab/platform -> internet allowed. Test at cutover.
+
+Final forward counters: rule 4 lab -> private 31 pkts (A1, B1), rule 5 platform -> private 4 pkts (B2), rule 8 drop all 3 pkts (A2).
+Lesson: a timeout is not proof of a block. Check the route on the client and the counter on the firewall.

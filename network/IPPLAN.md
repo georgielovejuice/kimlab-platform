@@ -39,13 +39,14 @@ Phase A: hEX inline between the 2F mesh node and kim-sever only.
 
 | ip | what |
 |---|---|
-| 10.27.30.10 | kali laptop (static dhcp lease by mac, add when it is plugged in) |
+| 10.27.30.10 | kali E14, static dhcp lease, mac 84:A9:38:50:97:08 |
 
 ## routing
 
 - hEX default route 0.0.0.0/0 via 10.27.15.1 (added at cutover).
 - Phase A: hEX masquerades vlan 20/30 out vlan10-family. No change on the T626Pro.
 - Phase B: hEX becomes main router, T626Pro bridge mode, no double NAT.
+- rp-filter=strict now. Switch to loose if phase B adds policy routing (routing tables), VRRP or asymmetric paths.
 
 ## ipv6
 
