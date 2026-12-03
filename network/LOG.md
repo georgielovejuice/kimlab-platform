@@ -132,7 +132,22 @@ Newest last. No passwords, keys or .backup files here.
   back on ether5, ssh mik@192.168.99.1 ok
   note: service AX88179A exists = usb gigabit adapter, use it for speed tests
 
+2026-12-03  vlan export committed (65afed2); ip plan
+  02-vlans.rsc header says 2026-11-19 -> clock lost again after reboots (no rtc, no ntp yet)
+  T626Pro dhcp pool 10.27.15.100-10.27.15.254 -> statics .2-.99
+  hEX family ip will be 10.27.15.2. plan in IPPLAN.md
+
+2026-12-03  10.27.15.2 free
+  ping 10.27.15.2 no reply, arp (incomplete) on en0
+
+2026-12-03  dhcp for lab only
+  decision: vlan 20 static only (no dhcp). k3s nodes .11 .21 .22 via cloud-init
+  /ip pool pool-lab 10.27.30.100-199; dhcp-server dhcp-lab on vlan30-lab, lease 1h
+  /ip dhcp-server network 10.27.30.0/24 gw .1 dns .1
+  mac on ether3: DHCP -> 10.27.30.199 (pool hands out from the top), lease 0xe10 = 3600s
+  next: static lease for kali at 10.27.30.10 once its mac is known
+
 ## next
 
-- export 02-vlans.rsc, commit
-- firewall: block lab -> router mgmt, lab -> family; bpdu-guard + edge on ether3
+- export 03-dhcp, commit
+- firewall: F1-F4 in TESTS.md
