@@ -11,8 +11,8 @@ Newest last. No passwords, keys or .backup files here.
 | 2F link | True mesh node, wireless backhaul, no cable between floors |
 | kim-sever | PVE, nic0 -> vmbr0 10.27.15.10/24, not vlan-aware |
 | adguard+unbound | CT100 10.27.15.11 static |
-| hEX | E50UG "kim-hex", bench, factory config + mik user, 192.168.88.1, ROS 7.24.7 long-term, arm |
-| mgmt link | mac en6 (usb 10/100) -> hEX ether2, 192.168.88.254 |
+| hEX | E50UG "kim-hex", bench, blank config + mik user, ROS 7.24.7 long-term, arm |
+| mgmt link | mac en6 (usb 10/100) -> hEX ether5, 192.168.99.2 -> 192.168.99.1 |
 
 ## log
 
@@ -38,7 +38,7 @@ Newest last. No passwords, keys or .backup files here.
 2026-12-03  update channel stable -> long-term
   /system package update set channel=long-term
   check failed: "could not resolve dns name" -> expected, hEX has no wan yet
-  clock still wrong (2026-07-03, ~1h ahead) -> set by hand, ntp in module 6
+  clock still wrong (2026-07-03, ~1h ahead) -> set by hand, ntp later
 
 2026-12-03  clock set by hand; factory snapshot
   /system clock set date=2026-12-03 ...
@@ -75,7 +75,64 @@ Newest last. No passwords, keys or .backup files here.
   routerboot current = upgrade = 7.24.7 (minimum-firmware 7.21.5)
   config, users, identity kept through upgrade
 
+2026-12-03  www + api-ssl off; export 01-module1.rsc
+  /ip service disable www,api-ssl
+  diff vs factory: smb sharing off, services off, identity, dhcp-client named client1 (7.24 adds names)
+  users are not in /export -> .backup still needed for a full restore
+
+2026-12-03  reset to blank, oob mgmt on ether5
+  backup + export pre-reset (copied to ~/hex-backups)
+  /system reset-configuration no-defaults=yes keep-users=yes
+  winbox via mac (mac on ether4), then:
+  ether5 192.168.99.1/24 "oob mgmt" (outside any bridge)
+  identity kim-hex, tz, channel long-term, services off, smb off (again, reset wiped them)
+  mac en6 static 192.168.99.2/24 -> ssh mik@192.168.99.1 ok
+  no bridge, no firewall rules -> router open, bench only
+
+2026-12-03  br0 ports + vlan table (filtering still off)
+  br0: ether1 pvid 10 untagged-only, ether2 pvid 10 admit-all (trunk), ether3 pvid 30 untagged-only
+  ingress-filtering=yes on all three
+  vlan 10: tagged br0, untagged ether1,ether2
+  vlan 20: tagged br0,ether2
+  vlan 30: tagged br0, untagged ether3
+  ether1 not hw-offloaded (no H flag): ether1 <-> ether2 bridged by cpu
+
+2026-12-03  vlan interfaces + vlan filtering on
+  /interface vlan: vlan10-family, vlan20-platform, vlan30-lab on br0
+  safe mode: /interface bridge set br0 frame-types=admit-only-vlan-tagged ingress-filtering=yes vlan-filtering=yes
+  ether2, ether3 keep H with filtering on (switch chip does vlan filtering); ether1 cpu
+  br0 mac 38:32:7A:4D:4D:FE (auto-mac), rstp, priority 0x8000
+
+2026-12-03  vlan addresses (filtering committed, safe mode off)
+  vlan10-family 172.16.10.1/24 (bench only, real family ip at cutover)
+  vlan20-platform 10.27.20.1/24
+  vlan30-lab 10.27.30.1/24
+
+2026-12-03  test ether3 (lab access port)
+  mac 10.27.30.50/24 -> ping 10.27.30.1 ok, arp 38:32:7a:4d:4d:fe (br0)
+  mac 172.16.10.50/24 -> ping 172.16.10.1 fails -> vlan 30 can't reach vlan 10 at L2. good.
+  ping 10.27.20.1 from 10.27.30.50 failed: mac had no route/gateway for 10.27.20.0/24, went out en0
+  ssh mik@10.27.30.1 from lab works -> open hole, firewall must block lab -> router mgmt
+
+2026-12-03  test ether1 (family access port)
+  mac 172.16.10.50/24 -> ping 172.16.10.1 ok
+  mac 10.27.30.50/24 -> ping 10.27.30.1 fails -> vlan 30 not on ether1. good.
+  dongle: 100baseTX full-duplex, supports VLAN_MTU
+
+2026-12-03  test ether2 (trunk to kim-sever)
+  macos vlan v20 (vlan0, tag 20) 10.27.20.50 -> ping 10.27.20.1 ok
+  macos vlan v30 (vlan0, tag 30) 10.27.30.50 -> ping 10.27.30.1 fails -> vlan 30 dropped on trunk. good.
+  en6 jumped back to 10.250.0.132 after createVLAN -> likely a saved manual ip in the macos service, check networksetup -getinfo
+  native vlan (untagged -> 10) not tested yet
+
+2026-12-03  test ether2 native vlan; fixed mac dongle config
+  untagged 172.16.10.50 on ether2 -> ping 172.16.10.1 ok (native = vlan 10)
+  root cause of 10.250.0.132: macos service "USB 10/100 LAN" was Manual 10.250.0.132
+  sudo networksetup -setdhcp "USB 10/100 LAN"
+  back on ether5, ssh mik@192.168.99.1 ok
+  note: service AX88179A exists = usb gigabit adapter, use it for speed tests
+
 ## next
 
-- strip header, commit export
-- disable www + api-ssl until terraform needs https
+- export 02-vlans.rsc, commit
+- firewall: block lab -> router mgmt, lab -> family; bpdu-guard + edge on ether3
