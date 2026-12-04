@@ -75,3 +75,13 @@ Not testable on the bench (no wan yet): lab/platform -> internet allowed. Test a
 
 Final forward counters: rule 4 lab -> private 31 pkts (A1, B1), rule 5 platform -> private 4 pkts (B2), rule 8 drop all 3 pkts (A2).
 Lesson: a timeout is not proof of a block. Check the route on the client and the counter on the firewall.
+
+## dns - 2026-12-04
+
+| # | from | test | expected | got | pass |
+|---|---|---|---|---|---|
+| D1 | kali 10.27.30.10 | dig @10.27.30.1 router.lab | 10.27.30.1 (static) | 10.27.30.1 | yes |
+| D2 | kali 10.27.30.10 | dig @10.27.30.1 example.com | fail, no upstream on bench | timeout | yes |
+
+Invalid run: "dig 10.27.30.1 example.com" (no @) went to kali's own resolver over wifi and got an answer. Check the ;; SERVER: line.
+Retest D2 at cutover: should resolve via AdGuard 10.27.15.11.

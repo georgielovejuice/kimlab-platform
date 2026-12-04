@@ -48,6 +48,14 @@ Phase A: hEX inline between the 2F mesh node and kim-sever only.
 - Phase B: hEX becomes main router, T626Pro bridge mode, no double NAT.
 - rp-filter=strict now. Switch to loose if phase B adds policy routing (routing tables), VRRP or asymmetric paths.
 
+## nat and egress
+
+- srcnat masquerade for 10.27.20.0/24 and 10.27.30.0/24 out FAMILY.
+- platform (vlan 20): internet allowed (image pulls, cloudflared, LINE api).
+- lab (vlan 30): internet OFF by default (egress filtering). Open only for updates:
+  /ip firewall filter enable [find comment="fwd: lab -> internet"]  ... then disable again.
+- lab and platform can never open connections to private ranges (NOT_INTERNET list).
+
 ## ipv6
 
 - family lan: T626Pro has SLAAC and DHCPv6 off -> family devices use IPv4 + link-local IPv6 only.

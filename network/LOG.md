@@ -210,7 +210,32 @@ Newest last. No passwords, keys or .backup files here.
   A2 -> rule 8 (3 pkts), B2 -> rule 5 (4 pkts), both curl 000
   all four paths blocked and confirmed by counters
 
+2026-12-03  bpdu guard on lab port, forward export committed (3c5eb8a)
+  /interface bridge port set [find interface=ether3] bpdu-guard=yes edge=yes
+
+2026-12-04  nat; lab internet off by default
+  /ip firewall nat: masquerade 10.27.20.0/24 and 10.27.30.0/24 out FAMILY
+  decision: lab has no internet by default (attack box, egress filtering)
+  /ip firewall filter disable [find comment="fwd: lab -> internet"]
+  default route 0.0.0.0/0 via 10.27.15.1 goes in at cutover
+
+2026-12-04  dns resolver for lab + platform
+  /interface list SEGMENTS include=LAB,PLATFORM
+  /ip dns allow-remote-requests=yes servers=10.27.15.11,1.1.1.1
+  /ip dns static router.lab -> 10.27.30.1 (bench test)
+  input: accept udp/tcp 53 from SEGMENTS (above drop all)
+  kali: dig @10.27.30.1 router.lab -> 10.27.30.1. example.com -> timeout (no upstream route yet)
+  first "example.com answered" was a test mistake: dig without @ used kali's own resolver over wifi
+
+2026-12-04  ntp client + server
+  /system ntp client enabled, servers time.cloudflare.com, th.pool.ntp.org -> status waiting (no wan yet)
+  /system ntp server enabled, use-local-clock=no (serves time only once synced)
+  input: accept udp 123 from SEGMENTS
+  dhcp network 10.27.30.0/24 ntp-server=10.27.30.1
+  router.lab static removed
+
 ## next
 
-- bpdu-guard + edge on ether3, export 05-fw-forward, commit
-- nat, dns, ntp
+- export 06-nat-dns-ntp, commit
+- proxmox: vmbr0 vlan-aware (short blip on kim-sever)
+- cutover in a maintenance window, then retest D2, ntp sync, lab/platform internet
