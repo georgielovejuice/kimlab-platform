@@ -49,7 +49,7 @@ add address=10.27.20.1/24 comment=platform interface=vlan20-platform network=\
 add address=10.27.30.1/24 comment=lab interface=vlan30-lab network=10.27.30.0
 /ip dhcp-server lease
 add address=10.27.30.10 client-id=1:84:a9:38:50:97:8 comment="kali E14" \
-    mac-address=84:A9:38:50:97:08 server=dhcp-lab
+    mac-address=XX:XX:XX:XX:XX:XX server=dhcp-lab
 /ip dhcp-server network
 add address=10.27.30.0/24 comment=lab dns-server=10.27.30.1 gateway=\
     10.27.30.1

@@ -3,7 +3,7 @@
 # model = E50UG
 # serial number = <redacted>
 /interface bridge
-add admin-mac=38:32:7A:4D:4D:FF auto-mac=no comment=defconf name=bridge
+add admin-mac=XX:XX:XX:XX:XX:XX auto-mac=no comment=defconf name=bridge
 /interface list
 add comment=defconf name=WAN
 add comment=defconf name=LAN

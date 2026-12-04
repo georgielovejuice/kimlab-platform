@@ -25,7 +25,7 @@ Newest last. No passwords, keys or .backup files here.
 2026-12-02  bench link: mac en6 -> hEX ether2
   en6 had stale 10.250.0.132, no lease (ipconfig getpacket en6: not found)
   sudo ipconfig set en6 DHCP -> 192.168.88.254/24, gw/dns .88.1, lease 1800s
-  ping 192.168.88.1 ok, ttl 64. hEX lan mac 38:32:7a:4d:4d:ff
+  ping 192.168.88.1 ok, ttl 64. hEX lan mac XX:XX:XX:XX:XX:XX
   mac default route stays on en0; en6 default is ifscope
 
 2026-12-02  first login (winbox, admin + sticker pw)
@@ -101,7 +101,7 @@ Newest last. No passwords, keys or .backup files here.
   /interface vlan: vlan10-family, vlan20-platform, vlan30-lab on br0
   safe mode: /interface bridge set br0 frame-types=admit-only-vlan-tagged ingress-filtering=yes vlan-filtering=yes
   ether2, ether3 keep H with filtering on (switch chip does vlan filtering); ether1 cpu
-  br0 mac 38:32:7A:4D:4D:FE (auto-mac), rstp, priority 0x8000
+  br0 mac XX:XX:XX:XX:XX:XX (auto-mac), rstp, priority 0x8000
 
 2026-12-03  vlan addresses (filtering committed, safe mode off)
   vlan10-family 172.16.10.1/24 (bench only, real family ip at cutover)
@@ -109,7 +109,7 @@ Newest last. No passwords, keys or .backup files here.
   vlan30-lab 10.27.30.1/24
 
 2026-12-03  test ether3 (lab access port)
-  mac 10.27.30.50/24 -> ping 10.27.30.1 ok, arp 38:32:7a:4d:4d:fe (br0)
+  mac 10.27.30.50/24 -> ping 10.27.30.1 ok, arp XX:XX:XX:XX:XX:XX (br0)
   mac 172.16.10.50/24 -> ping 172.16.10.1 fails -> vlan 30 can't reach vlan 10 at L2. good.
   ping 10.27.20.1 from 10.27.30.50 failed: mac had no route/gateway for 10.27.20.0/24, went out en0
   ssh mik@10.27.30.1 from lab works -> open hole, firewall must block lab -> router mgmt
@@ -194,7 +194,7 @@ Newest last. No passwords, keys or .backup files here.
   action: use AX88179A on the mac for mgmt, retire the 10/100 dongle
 
 2026-12-03  kali on ether3, fixed lease
-  E14 (kali) eth0 "Wired connection 1" -> dhcp 10.27.30.198, mac 84:A9:38:50:97:08
+  E14 (kali) eth0 "Wired connection 1" -> dhcp 10.27.30.198, mac XX:XX:XX:XX:XX:XX
   /ip dhcp-server lease make-static + address=10.27.30.10 comment="kali E14"
   renew -> kali 10.27.30.10
 
@@ -237,8 +237,8 @@ Newest last. No passwords, keys or .backup files here.
 2026-12-04 ~13:50  physical cutover (done before hEX/proxmox prep steps)
   mesh LAN port -> hEX ether1, hEX ether2 -> kim-sever nic0, mac on ether5
   family checks from mac wifi: ping 10.27.15.10 ok, 10.27.15.11 ok, dig @10.27.15.11 example.com ok
-  bridge host table vid 10: kim-sever 90:2B:34:66:E9:3D + proxmox guests BC:24:11:* on ether2 (E = switch chip),
-    T626Pro 64:20:E1:65:E7:AA + family devices on ether1 (cpu, no E)
+  bridge host table vid 10: kim-sever XX:XX:XX:XX:XX:XX + proxmox guests BC:24:11:* on ether2 (E = switch chip),
+    T626Pro XX:XX:XX:XX:XX:XX + family devices on ether1 (cpu, no E)
   hEX still has bench 172.16.10.1 on vlan10, no default route -> step 2 next
 
 2026-12-04 ~14:00  hEX on the family lan + internet path
@@ -265,7 +265,26 @@ Newest last. No passwords, keys or .backup files here.
   UptimeRobot check on https://ai-pathfinder.kimlarp.xyz (covers hEX -> kim-sever -> cloudflare tunnel)
   uptime kuma on the pc can't alert when the pc or home network is down -> monitor must live outside what it watches
 
+2026-12-04  committed + pushed
+  8b7b522 phase A cutover; remote github.com/georgielovejuice/kimlab-platform
+  history checked: no serial / software id in any commit
+
+2026-12-04  gitleaks
+  gitleaks detect --source . -v -> 9 commits, ~65.6 KB, no leaks found
+  docs/img/raw/ added to .gitignore (unredacted screenshots never committed)
+
+2026-12-04  C9 first run invalid: kali dual-homed
+  nmap from kali showed open ports and target MACs on 10.27.15.0/24 -> same L2 -> it went out kali's wifi
+  a lab machine joined to the family wifi bypasses the vlan + firewall completely
+  rule: lab laptop never on family wifi. rerun with wifi off
+
+2026-12-04 15:01  C9 rerun from the lab
+  kali wifi off, route to 10.27.15.10 via 10.27.30.1 dev eth0
+  nmap -Pn -p 22,53,80,443,8006 .1 .10 .11 -> all filtered, no MACs (targets behind a router now)
+  finding F8: lab learned a family hostname via reverse dns through the hEX resolver (low); hostname masked in the screenshot
+
 ## next
 
-- before leaving home: export 07-cutover + commit, watchdog check, proxmox onboot/power-on, family break-glass card, external uptime alert
-- kali tests C8-C10 when back home
+- before making the repo public: redact MACs, run gitleaks
+- README with topology diagram, vlan table, firewall policy, test evidence
+- kali tests C8-C10 when home

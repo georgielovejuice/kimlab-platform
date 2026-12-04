@@ -39,7 +39,7 @@ Phase A: hEX inline between the 2F mesh node and kim-sever only.
 
 | ip | what |
 |---|---|
-| 10.27.30.10 | kali E14, static dhcp lease, mac 84:A9:38:50:97:08 |
+| 10.27.30.10 | kali E14, static dhcp lease, mac XX:XX:XX:XX:XX:XX |
 
 ## routing
 

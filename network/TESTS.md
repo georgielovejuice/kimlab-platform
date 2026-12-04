@@ -27,6 +27,7 @@ Open findings (no firewall yet):
 | F4 | any bridge port | neighbor discovery (MNDP) | router identity/version visible | FIXED 2026-12-03: discovery MGMT only |
 | F5 | lab | router over ipv6 link-local | no ipv6 rules | FIXED 2026-12-03: disable-ipv6=yes |
 | F6 | lab port | packets with src 192.168.99.2 (mgmt subnet) accepted into vlan30-lab, dropped only by rule 5 | no anti-spoofing | FIXED 2026-12-03: rp-filter=strict |
+| F8 | lab | reverse dns of family ips through the hEX resolver | nmap printed a family hostname next to its ip -> lab learns family hostnames | low; option: nmap -n, or block PTR for 15.27.10.in-addr.arpa |
 | F7 | ether5 | mac-winbox (udp 20561) and mndp (udp 5678) hit input drop | fallback access may be broken | CLOSED 2026-12-03: neighbors + mac-winbox on ether5 work (also with mac on wrong subnet 10.99.99.99); no rule needed |
 
 ## input chain - 2026-12-03
@@ -99,4 +100,6 @@ Retest D2 at cutover: should resolve via AdGuard 10.27.15.11.
 | C4 | phone on mobile data via tailscale -> proxmox ui | loads | loads | yes |
 | C5 | phone on mobile data -> ai-pathfinder, n8n (cloudflare tunnel) | load | load | yes |
 | C11 | mac wifi: ping 10.27.15.2 / nc :22 | ping ok, ssh timeout | ping ok, timeout | yes |
-| C8-C10 | kali lab tests (internet toggle, nmap family, dns via adguard) | - | pending | - |
+| C9 run 1 | kali nmap -Pn -p 22,53,80,443,8006 10.27.15.1,.10,.11 | filtered | ports open + target MACs shown -> kali scanned over its wifi (family lan), never touched the hEX | INVALID |
+| C9 | kali (wifi off, eth0 10.27.30.10) nmap -Pn -p 22,53,80,443,8006 10.27.15.1,.10,.11 | filtered, no MACs | all 15 ports filtered, no MACs | yes |
+| C8, C10 | kali internet toggle, dns via adguard | - | pending | - |
