@@ -85,3 +85,18 @@ Lesson: a timeout is not proof of a block. Check the route on the client and the
 
 Invalid run: "dig 10.27.30.1 example.com" (no @) went to kali's own resolver over wifi and got an answer. Check the ;; SERVER: line.
 Retest D2 at cutover: should resolve via AdGuard 10.27.15.11.
+
+## cutover - 2026-12-04
+
+| # | test | expected | got | pass |
+|---|---|---|---|---|
+| pre | mac wifi: ping .10 .11, dig @10.27.15.11 after cables moved | ok | ok | yes |
+| C6 | hEX ping 10.27.15.1, 1.1.1.1, :resolve example.com | ok | ok, 104.20.23.154 | yes |
+| C7 | hEX ntp client | synchronized | th.pool.ntp.org stratum 2, 0.386 ms | yes |
+| C1 | family phone on wifi browses | loads | loads | yes |
+| C2 | mac wifi dig @10.27.15.11 example.com | answer | answer | yes |
+| C3 | proxmox ui + adguard ui from mac | load | load | yes |
+| C4 | phone on mobile data via tailscale -> proxmox ui | loads | loads | yes |
+| C5 | phone on mobile data -> ai-pathfinder, n8n (cloudflare tunnel) | load | load | yes |
+| C11 | mac wifi: ping 10.27.15.2 / nc :22 | ping ok, ssh timeout | ping ok, timeout | yes |
+| C8-C10 | kali lab tests (internet toggle, nmap family, dns via adguard) | - | pending | - |

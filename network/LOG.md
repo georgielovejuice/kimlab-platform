@@ -8,10 +8,10 @@ Newest last. No passwords, keys or .backup files here.
 |---|---|
 | isp router | True T626Pro 10.27.15.1, CGNAT |
 | family lan | 10.27.15.0/24, DHCP DNS 10.27.15.11 + 1.1.1.1 |
-| 2F link | True mesh node, wireless backhaul, no cable between floors |
-| kim-sever | PVE, nic0 -> vmbr0 10.27.15.10/24, not vlan-aware |
+| 2F link | True mesh node -> hEX ether1 -> hEX ether2 -> kim-sever (since 2026-12-04) |
+| kim-sever | PVE, nic0 -> vmbr0 10.27.15.10/24, vlan-aware, tagged vids: 20 |
 | adguard+unbound | CT100 10.27.15.11 static |
-| hEX | E50UG "kim-hex", bench, blank config + mik user, ROS 7.24.7 long-term, arm |
+| hEX | E50UG "kim-hex", inline 2F, 10.27.15.2, ROS 7.24.7 long-term, arm, ntp synced |
 | mgmt link | mac en6 (usb 10/100) -> hEX ether5, 192.168.99.2 -> 192.168.99.1 |
 
 ## log
@@ -234,8 +234,38 @@ Newest last. No passwords, keys or .backup files here.
   dhcp network 10.27.30.0/24 ntp-server=10.27.30.1
   router.lab static removed
 
+2026-12-04 ~13:50  physical cutover (done before hEX/proxmox prep steps)
+  mesh LAN port -> hEX ether1, hEX ether2 -> kim-sever nic0, mac on ether5
+  family checks from mac wifi: ping 10.27.15.10 ok, 10.27.15.11 ok, dig @10.27.15.11 example.com ok
+  bridge host table vid 10: kim-sever 90:2B:34:66:E9:3D + proxmox guests BC:24:11:* on ether2 (E = switch chip),
+    T626Pro 64:20:E1:65:E7:AA + family devices on ether1 (cpu, no E)
+  hEX still has bench 172.16.10.1 on vlan10, no default route -> step 2 next
+
+2026-12-04 ~14:00  hEX on the family lan + internet path
+  safe mode: vlan10-family 10.27.15.2/24 added, 172.16.10.1 removed
+  /ip route 0.0.0.0/0 via 10.27.15.1; br0 priority 0xF000 (never stp root)
+  ping 10.27.15.1 ok, ping 1.1.1.1 ok (ttl 53 -> ~11 hops), :resolve example.com -> 104.20.23.154
+  ntp: synchronized, th.pool.ntp.org stratum 2, offset 0.386 ms -> clock problem fixed
+
+2026-12-04 ~14:15  proxmox vmbr0 vlan-aware
+  cp /etc/network/interfaces /root/interfaces.bak
+  systemd-run --on-active=180 --unit=net-rollback (restore + ifreload) as dead man's switch
+  vmbr0: bridge-vlan-aware yes, bridge-vids 20; ifreload -a
+  bridge vlan show: nic0 1 PVID untagged + 20 tagged; all guests (tap200, veth100/102/103/105/106) 1 PVID untagged
+  mac wifi: ping .10 .11 ok, dig @10.27.15.11 ok
+
+2026-12-04 ~14:25  cutover tests
+  C1-C5, C11 pass. C8-C10 (kali) pending
+  phase A running. hEX stays inline until phase B.
+
+2026-12-04  pre-departure: watchdog
+  /system watchdog: watchdog-timer=yes (reboot on software hang), automatic-supout=yes, watch-address none (kept off on purpose)
+
+2026-12-04  pre-departure: external monitoring
+  UptimeRobot check on https://ai-pathfinder.kimlarp.xyz (covers hEX -> kim-sever -> cloudflare tunnel)
+  uptime kuma on the pc can't alert when the pc or home network is down -> monitor must live outside what it watches
+
 ## next
 
-- export 06-nat-dns-ntp, commit
-- proxmox: vmbr0 vlan-aware (short blip on kim-sever)
-- cutover in a maintenance window, then retest D2, ntp sync, lab/platform internet
+- before leaving home: export 07-cutover + commit, watchdog check, proxmox onboot/power-on, family break-glass card, external uptime alert
+- kali tests C8-C10 when back home
