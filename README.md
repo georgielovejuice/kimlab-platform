@@ -1,5 +1,10 @@
 # kimlab-platform
 
+![MikroTik](https://img.shields.io/badge/MikroTik-RouterOS_7.24-293239?logo=mikrotik&logoColor=white)
+![Proxmox](https://img.shields.io/badge/Proxmox-VE_9-E57000?logo=proxmox&logoColor=white)
+![Kali Linux](https://img.shields.io/badge/Kali_Linux-nmap-557C94?logo=kalilinux&logoColor=white)
+![k3s](https://img.shields.io/badge/k3s-in_progress-FFC61C?logo=k3s&logoColor=black)
+
 Home lab infrastructure, built by hand first, then as code. Part 1 is the network: a MikroTik hEX that segments my Proxmox server and an attack lab away from my family's home network.
 
 | Part | Status |
